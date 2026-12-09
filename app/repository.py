@@ -1,3 +1,27 @@
+def get_cursor(source: str) -> str | None:
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT cursor FROM sync_state WHERE source = ?", (source,)
+    ).fetchone()
+    conn.close()
+    return row["cursor"] if row else None
+
+
+def set_cursor(source: str, cursor: str | None) -> None:
+    conn = get_connection()
+    conn.execute(
+        """
+        INSERT INTO sync_state (source, last_sync, cursor)
+        VALUES (?, ?, ?)
+        ON CONFLICT (source) DO UPDATE SET
+            last_sync = excluded.last_sync,
+            cursor = excluded.cursor
+        """,
+        (source, datetime.now().isoformat(), cursor),
+    )
+    conn.commit()
+    conn.close()
+
 import json
 from datetime import datetime
 
